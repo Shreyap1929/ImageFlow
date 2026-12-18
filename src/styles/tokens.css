@@ -1,0 +1,75 @@
+@layer reset, base, theme, components, utilities;
+
+@layer theme {
+  :root {
+    color-scheme: light;
+
+    /* Mandatory Palette — Strict No-Blue */
+    --color-plum-950: #231128;
+    --color-plum-900: #321B38;
+    --color-plum-800: #44264C;
+    --color-plum-700: #5B3565;
+    --color-plum-200: #DFCFE4;
+    --color-plum-100: #F2EBF4;
+    --color-plum-50: #F9F5FA;
+
+    --color-lime-600: #B2E352;
+    --color-lime-500: #C6F36B;
+    --color-lime-200: #E5F8BF;
+    --color-lime-100: #F2FCE0;
+    --color-lime-text: #3E570E;
+
+    --color-tangerine-600: #E76931;
+    --color-tangerine-500: #FF824A;
+    --color-tangerine-200: #FFD5C2;
+    --color-tangerine-100: #FFF0E8;
+    --color-tangerine-text: #A23F12;
+
+    --color-bg-app: #F8F6F4;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F3EFEA;
+    --color-charcoal: #29232A;
+    --color-text-muted: #635965;
+    --color-text-subtle: #877B89;
+    --color-border: #E7E0E4;
+    --color-border-strong: #D4C9CF;
+
+    /* Semantic Status Colors (Warm Olive / Tangerine / Crimson — Zero Blue) */
+    --color-success-bg: #EAF6EE;
+    --color-success-border: #BFE2CB;
+    --color-success-text: #225E34;
+    --color-success-dot: #318249;
+
+    --color-danger-bg: #FDECEF;
+    --color-danger-border: #F5C2CA;
+    --color-danger-text: #9E2133;
+    --color-danger-dot: #D1384D;
+
+    /* Typography */
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Instrument Serif', Georgia, serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Radii */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
+    --radius-pill: 999px;
+
+    /* Elevation (Warm Plum-tinted shadows) */
+    --shadow-xs: 0 1px 2px rgba(50, 27, 56, 0.05);
+    --shadow-sm: 0 2px 8px rgba(50, 27, 56, 0.06), 0 1px 2px rgba(50, 27, 56, 0.04);
+    --shadow-md: 0 10px 28px rgba(50, 27, 56, 0.08), 0 2px 6px rgba(50, 27, 56, 0.04);
+    --shadow-lg: 0 18px 40px rgba(50, 27, 56, 0.14);
+
+    /* Layout Dimensions */
+    --sidebar-width: 264px;
+    --topbar-height: 72px;
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --transition-fast: 160ms var(--ease-out);
+    --transition-base: 240ms var(--ease-out);
+  }
+}
