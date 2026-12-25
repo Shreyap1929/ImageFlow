@@ -1,4 +1,4 @@
-export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+﻿export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png'];
 export const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png'];
 
@@ -8,10 +8,16 @@ export function validateImageFile(file) {
   }
 
   const lowerName = file.name.toLowerCase();
-  const hasValidExt = ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
-  const hasValidMime = ALLOWED_MIME_TYPES.includes(file.type);
+  const extension = lowerName.slice(lowerName.lastIndexOf('.'));
 
-  if (!hasValidExt || !hasValidMime) {
+  const expectedMimeType =
+    extension === '.png'
+      ? 'image/png'
+      : ['.jpg', '.jpeg'].includes(extension)
+        ? 'image/jpeg'
+        : null;
+
+  if (!expectedMimeType || file.type !== expectedMimeType) {
     return {
       valid: false,
       error: `Unsupported file format ("${file.name}"). Only JPG, JPEG, and PNG files are accepted.`,

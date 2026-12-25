@@ -141,9 +141,6 @@ export function AppLayout() {
     }
   }, [drawerOpen]);
 
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
 
   const handleDialogClick = (e) => {
     if (e.target === dialogRef.current) {

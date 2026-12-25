@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.git
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.venv
+venv
+uploads
+processed
+tests

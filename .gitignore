@@ -13,3 +13,9 @@ build/
 
 backend/uploads/
 backend/processed/
+
+docker.env
+
+# Test coverage reports
+coverage/
+.nyc_output/

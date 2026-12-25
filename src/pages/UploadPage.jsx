@@ -1,3 +1,4 @@
+
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -11,14 +12,19 @@ import {
   Trash2,
   UploadCloud,
 } from 'lucide-react';
+
 import { useImageFlow } from '../hooks/useImageFlow';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatBytes, formatDimensions } from '../utils/formatters';
-import { readImageDimensions, validateImageFile } from '../utils/fileValidation';
+import {
+  readImageDimensions,
+  validateImageFile,
+} from '../utils/fileValidation';
 
 export function UploadPage() {
   useDocumentTitle('Upload Images');
-  const { uploadImage, isDemoMode } = useImageFlow();
+
+  const { uploadImageServerless, isDemoMode } = useImageFlow();
 
   const fileInputRef = useRef(null);
   const inputId = useId();
@@ -47,11 +53,13 @@ export function UploadPage() {
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
     }
+
     setSelectedFile(null);
     setPreviewUrl(null);
     setDimensions(null);
     setProgress(0);
     setUploadError(null);
+
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -63,6 +71,7 @@ export function UploadPage() {
     setUploadError(null);
 
     const validation = validateImageFile(file);
+
     if (!validation.valid) {
       clearSelection();
       setValidationError(validation.error);
@@ -71,22 +80,28 @@ export function UploadPage() {
 
     try {
       const dims = await readImageDimensions(file);
+
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
       }
+
       const nextPreviewUrl = URL.createObjectURL(file);
+
       setSelectedFile(file);
       setPreviewUrl(nextPreviewUrl);
       setDimensions(dims);
       setProgress(0);
     } catch (err) {
       clearSelection();
-      setValidationError(err?.message || 'Unable to read the selected image.');
+      setValidationError(
+        err?.message || 'Unable to read the selected image.'
+      );
     }
   };
 
   const handleInputChange = (event) => {
     const file = event.target.files?.[0];
+
     if (file) {
       handleIncomingFile(file);
     }
@@ -95,6 +110,7 @@ export function UploadPage() {
   const handleDragEnter = (event) => {
     event.preventDefault();
     event.stopPropagation();
+
     if (!isUploading) {
       setIsDragActive(true);
     }
@@ -103,6 +119,7 @@ export function UploadPage() {
   const handleDragOver = (event) => {
     event.preventDefault();
     event.stopPropagation();
+
     if (!isUploading && !isDragActive) {
       setIsDragActive(true);
     }
@@ -111,9 +128,11 @@ export function UploadPage() {
   const handleDragLeave = (event) => {
     event.preventDefault();
     event.stopPropagation();
+
     if (event.currentTarget.contains(event.relatedTarget)) {
       return;
     }
+
     setIsDragActive(false);
   };
 
@@ -121,9 +140,11 @@ export function UploadPage() {
     event.preventDefault();
     event.stopPropagation();
     setIsDragActive(false);
+
     if (isUploading) return;
 
     const file = event.dataTransfer?.files?.[0];
+
     if (file) {
       handleIncomingFile(file);
     }
@@ -135,23 +156,28 @@ export function UploadPage() {
     }
   };
 
+  // Upload through API Gateway -> upload URL Lambda -> input S3
   const handleUpload = async () => {
     if (!selectedFile || isUploading) return;
 
     setIsUploading(true);
-    setProgress(8);
+    setProgress(5);
     setUploadError(null);
     setUploadSuccess(null);
 
     try {
-      const created = await uploadImage(selectedFile, (pct) => {
-        setProgress(pct);
-      });
+      const created = await uploadImageServerless(
+        selectedFile,
+        (pct) => setProgress(pct)
+      );
+
       setProgress(100);
       setUploadSuccess(created);
       clearSelection();
     } catch (err) {
-      setUploadError(err?.message || 'Upload failed. Please try again.');
+      setUploadError(
+        err?.message || 'Upload failed. Please try again.'
+      );
     } finally {
       setIsUploading(false);
     }
@@ -161,11 +187,13 @@ export function UploadPage() {
     <div>
       <div className="page-header">
         <div className="page-header-copy">
-          <span className="page-kicker">Ingest & Optimize</span>
+          <span className="page-kicker">Serverless Image Processing</span>
+
           <h1 className="page-title">Upload Images</h1>
+
           <p className="page-description">
-            Select or drag an image file to validate format and size, preview it locally, and
-            send it through the ImageFlow optimization pipeline.
+            Select or drag an image file to validate it and upload it
+            directly to your AWS serverless image-processing pipeline.
           </p>
         </div>
 
@@ -178,7 +206,13 @@ export function UploadPage() {
       </div>
 
       <div className="upload-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '18px',
+          }}
+        >
           <input
             ref={fileInputRef}
             id={inputId}
@@ -189,7 +223,9 @@ export function UploadPage() {
           />
 
           <div
-            className={`dropzone ${isDragActive ? 'is-drag-active' : ''}`}
+            className={`dropzone ${
+              isDragActive ? 'is-drag-active' : ''
+            }`}
             onDragEnter={handleDragEnter}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
@@ -204,11 +240,17 @@ export function UploadPage() {
 
             <div>
               <h2 className="dropzone-title">
-                {isDragActive ? 'Release to preview image' : 'Drag & drop your image here'}
+                {isDragActive
+                  ? 'Release to preview image'
+                  : 'Drag & drop your image here'}
               </h2>
-              <p className="dropzone-subtitle" style={{ marginBlockStart: '6px' }}>
-                Or browse from your device. Instant client-side validation checks format,
-                dimensions, and file size before upload.
+
+              <p
+                className="dropzone-subtitle"
+                style={{ marginBlockStart: '6px' }}
+              >
+                Browse from your device. Image format and file size
+                are validated before upload.
               </p>
             </div>
 
@@ -229,66 +271,112 @@ export function UploadPage() {
               <span className="spec-chip">JPG / JPEG / PNG</span>
               <span className="spec-chip">Max 10 MB</span>
               <span className="spec-chip">
-                {isDemoMode ? 'Demo Pipeline Ready' : 'API Upload Ready'}
+                AWS Serverless Pipeline
               </span>
             </div>
           </div>
 
           {validationError && (
-            <div className="feedback-banner feedback-banner--error" role="alert">
-              <AlertCircle size={19} style={{ flexShrink: 0, marginBlockStart: '2px' }} aria-hidden="true" />
+            <div
+              className="feedback-banner feedback-banner--error"
+              role="alert"
+            >
+              <AlertCircle
+                size={19}
+                style={{
+                  flexShrink: 0,
+                  marginBlockStart: '2px',
+                }}
+                aria-hidden="true"
+              />
+
               <div className="feedback-banner-body">
-                <span className="feedback-banner-title">Invalid file selection</span>
+                <span className="feedback-banner-title">
+                  Invalid file selection
+                </span>
                 <span>{validationError}</span>
               </div>
             </div>
           )}
 
           {uploadError && (
-            <div className="feedback-banner feedback-banner--error" role="alert">
-              <AlertCircle size={19} style={{ flexShrink: 0, marginBlockStart: '2px' }} aria-hidden="true" />
+            <div
+              className="feedback-banner feedback-banner--error"
+              role="alert"
+            >
+              <AlertCircle
+                size={19}
+                style={{
+                  flexShrink: 0,
+                  marginBlockStart: '2px',
+                }}
+                aria-hidden="true"
+              />
+
               <div className="feedback-banner-body">
-                <span className="feedback-banner-title">Upload failed</span>
+                <span className="feedback-banner-title">
+                  Upload failed
+                </span>
                 <span>{uploadError}</span>
               </div>
             </div>
           )}
 
           {uploadSuccess && (
-            <div className="feedback-banner feedback-banner--success" role="status" aria-live="polite">
-              <CheckCircle2 size={20} style={{ flexShrink: 0, marginBlockStart: '2px' }} aria-hidden="true" />
+            <div
+              className="feedback-banner feedback-banner--success"
+              role="status"
+              aria-live="polite"
+            >
+              <CheckCircle2
+                size={20}
+                style={{
+                  flexShrink: 0,
+                  marginBlockStart: '2px',
+                }}
+                aria-hidden="true"
+              />
+
               <div className="feedback-banner-body">
                 <span className="feedback-banner-title">
-                  Image processed successfully: {uploadSuccess.filename}
+                  Image uploaded successfully: {uploadSuccess.filename}
                 </span>
+
                 <span>
-                  Reduced from {formatBytes(uploadSuccess.originalSize)} to{' '}
-                  {formatBytes(uploadSuccess.processedSize)} (
-                  {formatDimensions(uploadSuccess.processedWidth, uploadSuccess.processedHeight)}).
+                  The image has reached your input S3 bucket.
+                  The S3 event is configured to invoke the image
+                  processor Lambda. Processing still needs to be
+                  verified in the output bucket.
                 </span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBlockStart: '8px' }}>
-                  <Link to={`/images/${uploadSuccess.id}`} className="btn btn-plum btn-sm">
-                    <span>View Image Details</span>
-                    <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
-                  <Link to="/gallery" className="btn btn-secondary btn-sm">
-                    <span>Open Gallery</span>
-                  </Link>
-                </div>
+
+                <span style={{ fontSize: '0.82rem' }}>
+                  S3 object key: {uploadSuccess.s3Key}
+                </span>
               </div>
             </div>
           )}
 
           {selectedFile && previewUrl && (
-            <section className="upload-preview-card" aria-label="Selected image preview">
+            <section
+              className="upload-preview-card"
+              aria-label="Selected image preview"
+            >
               <div className="upload-file-row">
                 <div className="upload-file-details">
-                  <span className="upload-file-name">{selectedFile.name}</span>
+                  <span className="upload-file-name">
+                    {selectedFile.name}
+                  </span>
+
                   <span className="upload-file-meta tabular-nums">
-                    {selectedFile.type === 'image/png' ? 'PNG' : 'JPEG'} ·{' '}
-                    {formatBytes(selectedFile.size)} ·{' '}
+                    {selectedFile.type === 'image/png' ? 'PNG' : 'JPEG'}
+                    {' · '}
+                    {formatBytes(selectedFile.size)}
+                    {' · '}
                     {dimensions
-                      ? formatDimensions(dimensions.width, dimensions.height)
+                      ? formatDimensions(
+                          dimensions.width,
+                          dimensions.height
+                        )
                       : 'Reading dimensions…'}
                   </span>
                 </div>
@@ -313,20 +401,36 @@ export function UploadPage() {
               </div>
 
               {isUploading && (
-                <div className="upload-progress-box" role="status" aria-live="polite">
+                <div
+                  className="upload-progress-box"
+                  role="status"
+                  aria-live="polite"
+                >
                   <div className="upload-progress-head">
-                    <label htmlFor={progressId} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <Loader2 size={15} className="icon-spin" aria-hidden="true" />
+                    <label
+                      htmlFor={progressId}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                      }}
+                    >
+                      <Loader2
+                        size={15}
+                        className="icon-spin"
+                        aria-hidden="true"
+                      />
+
                       <span>
-                        {progress < 60
-                          ? 'Uploading image to pipeline…'
-                          : progress < 100
-                            ? 'Optimizing resolution & compression…'
-                            : 'Finalizing output…'}
+                        {progress < 100
+                          ? 'Uploading image to Amazon S3…'
+                          : 'Upload complete. S3 will trigger Lambda…'}
                       </span>
                     </label>
+
                     <span className="tabular-nums">{progress}%</span>
                   </div>
+
                   <progress
                     id={progressId}
                     className="flow-progress"
@@ -336,7 +440,14 @@ export function UploadPage() {
                 </div>
               )}
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'flex-end' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  justifyContent: 'flex-end',
+                }}
+              >
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -345,6 +456,7 @@ export function UploadPage() {
                 >
                   Change File
                 </button>
+
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -353,13 +465,17 @@ export function UploadPage() {
                 >
                   {isUploading ? (
                     <>
-                      <Loader2 size={17} className="icon-spin" aria-hidden="true" />
-                      <span>Processing…</span>
+                      <Loader2
+                        size={17}
+                        className="icon-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Uploading…</span>
                     </>
                   ) : (
                     <>
                       <UploadCloud size={17} aria-hidden="true" />
-                      <span>Upload & Process</span>
+                      <span>Upload to AWS</span>
                     </>
                   )}
                 </button>
@@ -368,11 +484,18 @@ export function UploadPage() {
           )}
         </div>
 
-        <aside className="card upload-rules-card" aria-label="Upload guidelines">
+        <aside
+          className="card upload-rules-card"
+          aria-label="Upload guidelines"
+        >
           <div>
-            <h2 className="card-title">Pipeline Workflow</h2>
-            <p className="card-subtitle" style={{ marginBlockStart: '4px' }}>
-              How ImageFlow processes each uploaded asset
+            <h2 className="card-title">Serverless Workflow</h2>
+
+            <p
+              className="card-subtitle"
+              style={{ marginBlockStart: '4px' }}
+            >
+              How AWS processes each uploaded image
             </p>
           </div>
 
@@ -380,42 +503,75 @@ export function UploadPage() {
             <li className="pipeline-step">
               <span className="pipeline-step-num">1</span>
               <div>
-                <div className="pipeline-step-title">Client-Side Validation</div>
+                <div className="pipeline-step-title">
+                  React Upload
+                </div>
                 <p className="pipeline-step-copy">
-                  Verifies JPG, JPEG, or PNG MIME type, file signature, and 10 MB size ceiling.
+                  React requests a temporary upload URL through
+                  API Gateway and the upload URL Lambda.
                 </p>
               </div>
             </li>
+
             <li className="pipeline-step">
               <span className="pipeline-step-num">2</span>
               <div>
-                <div className="pipeline-step-title">Optimization & Resize</div>
+                <div className="pipeline-step-title">
+                  Amazon S3
+                </div>
                 <p className="pipeline-step-copy">
-                  Balances visual fidelity with smaller payload size for faster web delivery.
+                  The original image is uploaded to the private
+                  input S3 bucket.
                 </p>
               </div>
             </li>
+
             <li className="pipeline-step">
               <span className="pipeline-step-num">3</span>
               <div>
-                <div className="pipeline-step-title">Compare & Download</div>
+                <div className="pipeline-step-title">
+                  AWS Lambda
+                </div>
                 <p className="pipeline-step-copy">
-                  Inspect original vs. processed side-by-side and download the optimized asset.
+                  An S3 upload event invokes Lambda to resize,
+                  compress and rename the image.
+                </p>
+              </div>
+            </li>
+
+            <li className="pipeline-step">
+              <span className="pipeline-step-num">4</span>
+              <div>
+                <div className="pipeline-step-title">
+                  Output S3 and CloudFront
+                </div>
+                <p className="pipeline-step-copy">
+                  The processed image is stored separately and
+                  delivered through CloudFront once configured.
                 </p>
               </div>
             </li>
           </ol>
 
           <div className="feedback-banner feedback-banner--info">
-            <ShieldCheck size={18} style={{ flexShrink: 0, marginBlockStart: '2px' }} aria-hidden="true" />
+            <ShieldCheck
+              size={18}
+              style={{
+                flexShrink: 0,
+                marginBlockStart: '2px',
+              }}
+              aria-hidden="true"
+            />
+
             <div className="feedback-banner-body">
               <span className="feedback-banner-title">
-                {isDemoMode ? 'Demo Mode Processing' : 'Backend API Active'}
+                AWS Serverless Upload
               </span>
+
               <span style={{ fontSize: '0.82rem' }}>
                 {isDemoMode
-                  ? 'Uploads are optimized locally in your browser and added to the live session gallery.'
-                  : 'Uploads are sent directly to your configured VITE_API_BASE_URL endpoint.'}
+                  ? 'The application is currently marked as Demo Mode for its existing Flask service. The Upload button on this page uses the separate AWS serverless upload API.'
+                  : 'The Upload button uses the separate AWS serverless upload API. Your existing Flask service remains available for its other features.'}
               </span>
             </div>
           </div>
@@ -433,8 +589,19 @@ export function UploadPage() {
                 color: 'var(--color-text-muted)',
               }}
             >
-              <FileImage size={18} style={{ color: 'var(--color-plum-900)', flexShrink: 0 }} aria-hidden="true" />
-              <span>Select a single JPG or PNG image to preview dimensions before uploading.</span>
+              <FileImage
+                size={18}
+                style={{
+                  color: 'var(--color-plum-900)',
+                  flexShrink: 0,
+                }}
+                aria-hidden="true"
+              />
+
+              <span>
+                Select one JPG or PNG image to preview it before
+                uploading to AWS.
+              </span>
             </div>
           )}
         </aside>

@@ -22,6 +22,11 @@ from app.s3_config import s3_client, S3_BUCKET_NAME
 app = Flask(__name__)
 app.config.from_object(Config)
 
+# Separate database for automated testing
+if os.getenv("TESTING") == "true":
+    app.config["TESTING"] = True
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+
 CORS(app)
 db.init_app(app)
 
@@ -193,7 +198,6 @@ def upload_image():
         processed_filename
     )
 
-    # S3 object keys
     original_s3_key = f"original/{unique_id}/{original_filename}"
     processed_s3_key = f"processed/{unique_id}/{processed_filename}"
 
@@ -202,20 +206,13 @@ def upload_image():
 
     try:
 
-        # ------------------------------------------
         # A. SAVE ORIGINAL IMAGE LOCALLY
-        # ------------------------------------------
-
         file.save(original_path)
 
         start_time = time.time()
-
         original_size = os.path.getsize(original_path)
 
-        # ------------------------------------------
         # B. VALIDATE AND PROCESS IMAGE
-        # ------------------------------------------
-
         with PILImage.open(original_path) as image:
 
             original_format = image.format
@@ -242,10 +239,7 @@ def upload_image():
 
             processed_width, processed_height = image.size
 
-        # ------------------------------------------
         # C. GET PROCESSED IMAGE INFORMATION
-        # ------------------------------------------
-
         processed_size = os.path.getsize(processed_path)
 
         processing_time = round(time.time() - start_time, 3)
@@ -258,10 +252,7 @@ def upload_image():
         else:
             size_reduction = 0
 
-        # ------------------------------------------
         # D. UPLOAD ORIGINAL IMAGE TO S3
-        # ------------------------------------------
-
         original_content_type = (
             mimetypes.guess_type(original_filename)[0]
             or "application/octet-stream"
@@ -280,10 +271,7 @@ def upload_image():
             original_s3_key
         )
 
-        # ------------------------------------------
         # E. UPLOAD PROCESSED IMAGE TO S3
-        # ------------------------------------------
-
         upload_to_s3(
             processed_path,
             processed_s3_key,
@@ -297,10 +285,7 @@ def upload_image():
             processed_s3_key
         )
 
-        # ------------------------------------------
-        # F. CREATE MYSQL DATABASE RECORD
-        # ------------------------------------------
-
+        # F. CREATE DATABASE RECORD
         image_record = ImageRecord(
             id=unique_id,
             filename=filename,
@@ -350,10 +335,7 @@ def upload_image():
 
         db.session.rollback()
 
-        # ------------------------------------------
         # G. CLEAN UP INCOMPLETE S3 UPLOADS
-        # ------------------------------------------
-
         if original_uploaded:
             try:
                 s3_client.delete_object(
@@ -376,17 +358,11 @@ def upload_image():
                     "Failed to clean up processed S3 object"
                 )
 
-        # ------------------------------------------
         # H. CLEAN UP LOCAL PROCESSED FILE
-        # ------------------------------------------
-
         if os.path.exists(processed_path):
             os.remove(processed_path)
 
-        # ------------------------------------------
-        # I. SAVE FAILED STATUS IN MYSQL
-        # ------------------------------------------
-
+        # I. SAVE FAILED STATUS
         try:
 
             failed_record = ImageRecord(
@@ -471,13 +447,11 @@ def serve_image(filename):
         original_filename=filename
     ).first()
 
-    # Retrieve from private S3 bucket
     if image and image.original_s3_key:
 
         url = generate_s3_url(image.original_s3_key)
         return redirect(url)
 
-    # Fallback for older locally stored images
     return send_from_directory(
         app.config["UPLOAD_FOLDER"],
         filename
@@ -495,13 +469,11 @@ def serve_processed_image(filename):
         processed_filename=filename
     ).first()
 
-    # Retrieve from private S3 bucket
     if image and image.processed_s3_key:
 
         url = generate_s3_url(image.processed_s3_key)
         return redirect(url)
 
-    # Fallback for older locally stored images
     return send_from_directory(
         app.config["PROCESSED_FOLDER"],
         filename

@@ -1,0 +1,75 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: imageflow-mysql
+    restart: unless-stopped
+    env_file:
+      - ./docker.env
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - imageflow_mysql_data:/var/lib/mysql
+    networks:
+      - imageflow-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: imageflow-backend
+    restart: unless-stopped
+    env_file:
+      - ./docker.env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      AWS_PROFILE: ${AWS_PROFILE}
+      AWS_REGION: ${AWS_REGION}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME}
+      AWS_SHARED_CREDENTIALS_FILE: /home/imageflow/.aws/credentials
+      AWS_CONFIG_FILE: /home/imageflow/.aws/config
+    volumes:
+      - imageflow_uploads:/app/uploads
+      - imageflow_processed:/app/processed
+      - ${USERPROFILE}/.aws:/home/imageflow/.aws:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - imageflow-network
+
+  nginx:
+    build:
+      context: .
+      dockerfile: frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    container_name: imageflow-nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - imageflow-network
+
+volumes:
+  imageflow_mysql_data:
+  imageflow_uploads:
+  imageflow_processed:
+
+networks:
+  imageflow-network:
+    driver: bridge
