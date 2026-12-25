@@ -16,3 +16,10 @@ backend/.env
 backend/.env.*
 backend/uploads
 backend/processed
+
+# Runtime configuration and local AWS credentials
+docker.env
+docker.env.*
+.aws
+**/.aws
+backend/venv

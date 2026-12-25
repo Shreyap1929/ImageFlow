@@ -11,3 +11,11 @@ venv
 uploads
 processed
 tests
+
+# Local AWS credentials and backup files
+.aws
+**/.aws
+*.pem
+*.key
+*.before
+*.bak
