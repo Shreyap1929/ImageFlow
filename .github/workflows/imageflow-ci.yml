@@ -110,6 +110,8 @@ jobs:
           context: .
           file: ./frontend.Dockerfile
           push: true
+          build-args: |
+            VITE_API_BASE_URL=/
           tags: ${{ steps.login-ecr.outputs.registry }}/imageflow-frontend:${{ github.sha }}
           cache-from: type=gha,scope=imageflow-frontend
           cache-to: type=gha,mode=max,scope=imageflow-frontend
