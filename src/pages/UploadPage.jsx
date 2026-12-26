@@ -24,7 +24,7 @@ import {
 export function UploadPage() {
   useDocumentTitle('Upload Images');
 
-  const { uploadImageServerless, isDemoMode } = useImageFlow();
+  const { uploadImage, isDemoMode } = useImageFlow();
 
   const fileInputRef = useRef(null);
   const inputId = useId();
@@ -156,7 +156,7 @@ export function UploadPage() {
     }
   };
 
-  // Upload through API Gateway -> upload URL Lambda -> input S3
+  // Upload through the existing Flask backend on EC2
   const handleUpload = async () => {
     if (!selectedFile || isUploading) return;
 
@@ -166,7 +166,7 @@ export function UploadPage() {
     setUploadSuccess(null);
 
     try {
-      const created = await uploadImageServerless(
+      const created = await uploadImage(
         selectedFile,
         (pct) => setProgress(pct)
       );
@@ -193,7 +193,7 @@ export function UploadPage() {
 
           <p className="page-description">
             Select or drag an image file to validate it and upload it
-            directly to your AWS serverless image-processing pipeline.
+            to ImageFlow for processing and storage.
           </p>
         </div>
 
@@ -369,15 +369,15 @@ export function UploadPage() {
 
                   <span className="upload-file-meta tabular-nums">
                     {selectedFile.type === 'image/png' ? 'PNG' : 'JPEG'}
-                    {' · '}
+                    {' Â· '}
                     {formatBytes(selectedFile.size)}
-                    {' · '}
+                    {' Â· '}
                     {dimensions
                       ? formatDimensions(
                           dimensions.width,
                           dimensions.height
                         )
-                      : 'Reading dimensions…'}
+                      : 'Reading dimensionsâ€¦'}
                   </span>
                 </div>
 
@@ -423,8 +423,8 @@ export function UploadPage() {
 
                       <span>
                         {progress < 100
-                          ? 'Uploading image to Amazon S3…'
-                          : 'Upload complete. S3 will trigger Lambda…'}
+                          ? 'Uploading image to Amazon S3â€¦'
+                          : 'Upload complete. S3 will trigger Lambdaâ€¦'}
                       </span>
                     </label>
 
@@ -470,7 +470,7 @@ export function UploadPage() {
                         className="icon-spin"
                         aria-hidden="true"
                       />
-                      <span>Uploading…</span>
+                      <span>Uploadingâ€¦</span>
                     </>
                   ) : (
                     <>
