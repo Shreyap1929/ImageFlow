@@ -19,3 +19,8 @@ docker.env
 # Test coverage reports
 coverage/
 .nyc_output/
+
+# Local deployment files and backups
+ec2.env
+.github/workflows/imageflow-ci.yml.backup
+backend/Dockerfile.before
