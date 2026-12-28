@@ -91,3 +91,5 @@ To connect your own Flask REST API later:
    - `GET /images/:id`
    - `POST /images/upload`
    - `POST /images/:id/retry`
+
+Jenkins GitHub webhook integration test.
