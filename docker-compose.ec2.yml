@@ -30,7 +30,7 @@
       context: .
       dockerfile: frontend.Dockerfile
       args:
-        VITE_API_BASE_URL: ""
+        VITE_API_BASE_URL: "/"
     container_name: imageflow-nginx
     restart: unless-stopped
     ports:
@@ -48,3 +48,4 @@ volumes:
 networks:
   imageflow-network:
     driver: bridge
+
