@@ -1,0 +1,50 @@
+﻿services:
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: imageflow-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: shreya-imageflow-mysql.cnkow4y4evl2.ap-south-1.rds.amazonaws.com
+      DB_PORT: "3306"
+      DB_NAME: imageflow_db
+      DB_USER: imageflow_user
+      AWS_REGION: ap-south-1
+      SSM_DB_PASSWORD_PARAMETER: /imageflow/database/password
+      S3_BUCKET_NAME: imageflow-storage-shreya-2026
+    volumes:
+      - imageflow_uploads:/app/uploads
+      - imageflow_processed:/app/processed
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    networks:
+      - imageflow-network
+
+  nginx:
+    build:
+      context: .
+      dockerfile: frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    container_name: imageflow-nginx
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - imageflow-network
+
+volumes:
+  imageflow_uploads:
+  imageflow_processed:
+
+networks:
+  imageflow-network:
+    driver: bridge
